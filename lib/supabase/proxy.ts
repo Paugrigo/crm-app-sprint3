@@ -52,6 +52,14 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   }
 
   if (!signedIn && !matches(pathname, PUBLIC_PATHS)) {
+    // The chat endpoint is called with fetch, not opened as a page: answer 401 instead of
+    // redirecting it to the sign-in page's HTML. It never reaches the handler either way.
+    if (matches(pathname, ["/api"])) {
+      return NextResponse.json(
+        { error: "Sign in to use the assistant." },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const url = new URL("/sign-in", request.url);
     if (pathname !== "/") url.searchParams.set("next", `${pathname}${search}`);
     return redirectTo(url);
