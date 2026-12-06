@@ -52,6 +52,7 @@ Out of scope this sprint: password reset, OAuth providers, deployment.
 - Next.js 16 (App Router, Cache Components)
 - React 19, TypeScript, Tailwind CSS v4
 - Supabase (Postgres, Auth) via `@supabase/supabase-js` and `@supabase/ssr` (cookie-based sessions for the App Router)
+- Supabase pgvector for the RAG content (`extensions.vector`)
 - AI SDK 7 (`ai`, `@ai-sdk/react`) with `@openrouter/ai-sdk-provider` for OpenRouter, and `zod` for tool input schemas. Read the installed docs in `node_modules/ai/docs/` (v7 APIs differ from older versions: `toUIMessageStream`, `isStepCount`, `onEnd`); Node.js 22+ is required.
 
 ## Constraints
@@ -86,6 +87,11 @@ Schema changes live as SQL migrations in `supabase/migrations/` (timestamped fil
 - `meeting_participants()` (`20261114200228_meeting_participants.sql`): SQL function, `security invoker`, returns `(name, meetings)` for every participant in the user's meetings, grouped by `lower(btrim(name))`, showing the spelling from the newest meeting. Feeds the People filter.
 - These functions: execute revoked from `public`/`anon`, granted to `authenticated` only. Every multi-step write goes into a function like these rather than several requests from the browser.
 - `user_settings`: `user_id` (primary key), `theme` (`light` / `dark` / `system`, default `system`). A missing row means defaults.
+- AI tables (`20261206142524_ai_chat.sql`; same RLS, grants, and revokes as above):
+  - `documents`: the RAG content. `id`, `user_id`, `meeting_id` (`on delete cascade`), `chunk_index`, `content` (≤ 4,000 chars), `embedding vector(1536)`, `meeting_updated_at` (the meeting's `updated_at` when embedded; differs = stale). Unique `(meeting_id, chunk_index)`. Insert policy also requires the meeting to be the user's own; no update policy (chunks are replaced, never edited). **No HNSW/IVFFlat index on purpose:** an approximate index picks the nearest chunks across all users before RLS filters, which can leave a user with no results; one user's chunks are scanned exactly via the `user_id` index.
+  - `conversations`: `id`, `user_id`, `title` (1–200 chars; the first question, shortened), `created_at`, `updated_at` (trigger; also bumped by `touch_conversation()` when a message is added).
+  - `messages`: AI SDK `UIMessage`s. `conversation_id` (`on delete cascade`), `id` (the SDK's string ID), `user_id`, `role` (`user`/`assistant`), `parts jsonb`, `metadata jsonb` (`ChatMessageMetadata`: model, tokens, cost), `created_at`; primary key `(conversation_id, id)`. Insert policy also requires the conversation to be the user's own; no update policy.
+  - `meetings_to_index(max_count)`: the user's meetings with missing or stale chunks. `replace_meeting_documents(meeting_id, meeting_updated_at, chunks)`: replaces a meeting's chunks in one transaction, locking the meeting row, and does nothing (returns false) if the meeting changed since it was read. `match_documents(query_embedding, match_count, date_from, date_to, participant, tag_names)`: cosine-similarity search over the user's chunks with the meeting's live name, date, participants, and tags. All `security invoker`, execute for `authenticated` only.
 
 Never rely on app-side filtering for privacy; RLS is the guarantee.
 

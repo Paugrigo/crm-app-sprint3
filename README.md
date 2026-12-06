@@ -22,7 +22,7 @@ A simple CRM for logging meetings, styled like a finance terminal. Sign up with 
 
 ## How data is stored
 
-- All data lives in a Supabase Postgres database: tables `meetings`, `tags`, `meeting_tags`, and `user_settings`. Nothing is kept in `localStorage` or `sessionStorage`.
+- All data lives in a Supabase Postgres database: tables `meetings`, `tags`, `meeting_tags`, and `user_settings`, plus for the assistant `documents` (meeting chunks with `vector(1536)` embeddings), `conversations`, and `messages` (each message with its model, tokens, and cost). Nothing is kept in `localStorage` or `sessionStorage`.
 - Every table has a `user_id` and **Row Level Security** enabled, with policies that let a user select, insert, update, and delete only their own rows. This holds even when the database is queried directly with the public key, outside the app.
 - Saving a meeting with its tags, and importing a backup, each happen in one database call (Postgres functions `save_meeting` and `import_backup`, which also run as the signed-in user under Row Level Security), so a failure partway never leaves half-saved data.
 - The schema, policies, and database functions are SQL migrations in [`supabase/migrations/`](supabase/migrations), so the database can be recreated from scratch.
@@ -97,7 +97,7 @@ Other commands:
 - React 19
 - TypeScript
 - Tailwind CSS v4
-- [Supabase](https://supabase.com) (Postgres, Auth, Row Level Security) via `@supabase/supabase-js` and `@supabase/ssr`
+- [Supabase](https://supabase.com) (Postgres, Auth, Row Level Security, pgvector) via `@supabase/supabase-js` and `@supabase/ssr`
 - [AI SDK](https://ai-sdk.dev) 7 with the [OpenRouter provider](https://github.com/OpenRouterTeam/ai-sdk-provider), and `zod` for tool schemas
 - No chart library: the statistics bars are plain CSS.
 
