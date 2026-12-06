@@ -6,7 +6,7 @@ A simple CRM for logging meetings, styled like a finance terminal, with an AI as
 
 ## App option
 
-**Bring an app you already have:** the meeting-log CRM from Sprint 1. It started as a browser-only app (everything in `localStorage`); this sprint moved its data into Supabase and added email/password accounts, a server-protected private area, and Row Level Security on every table.
+**Bring an app you already have:** the meeting-log CRM from Sprint 2 ([Paugrigo/crm-app-sprint2](https://github.com/Paugrigo/crm-app-sprint2), submitted as [pgrigo-BAI.2.8](https://github.com/TuringCollegeSubmissions/pgrigo-BAI.2.8)), carried over with its full history. It began in Sprint 1 as a browser-only app (everything in `localStorage`); Sprint 2 moved its data into Supabase and added email/password accounts, a server-protected private area, and Row Level Security on every table. This sprint adds the AI feature on top: [Ask your meetings](#ai-feature-ask-your-meetings), an assistant that answers questions from your own meeting notes.
 
 ## AI feature: Ask your meetings
 
