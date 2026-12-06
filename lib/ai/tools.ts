@@ -110,8 +110,12 @@ export function createTools(supabase: SupabaseClient) {
         if (input.tags && input.tags.length > 0) {
           const resolved = await resolveTags(supabase, input.tags);
           unknownTags = resolved.unknown;
-          // Every tag unknown: nothing can match (an empty filter would match everything).
-          if (resolved.ids.length === 0) return { total: 0, meetings: [], unknownTags };
+          // No meeting has a tag that doesn't exist, so nothing can match when every tag is
+          // unknown, or when all tags are required and any is unknown. (Dropping the unknown
+          // names there would widen "A and B" to "A"; an empty filter would match everything.)
+          if (resolved.ids.length === 0 || (input.tags_match_all && unknownTags.length > 0)) {
+            return { total: 0, meetings: [], unknownTags };
+          }
           tagIds = resolved.ids;
         }
         const { data: rows, error, count } = await supabase

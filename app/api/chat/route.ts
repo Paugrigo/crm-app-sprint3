@@ -144,7 +144,7 @@ export async function POST(request: Request) {
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: false })
     .limit(HISTORY_LIMIT)
-    .returns<ChatMessage[]>();
+    .returns<(Omit<ChatMessage, "metadata"> & { metadata: ChatMessageMetadata | null })[]>();
   if (history.error) return jsonError(500, "Couldn't load the conversation. Try again.");
 
   // Save the question first, so it's kept even if the reply fails.
@@ -181,10 +181,18 @@ export async function POST(request: Request) {
   }
 
   const tools = createTools(supabase);
-  const earlier = textOnly([...history.data].reverse());
-  // Stored messages are checked against the current tools; if old ones no longer fit (e.g. a
-  // tool changed), continue with just the new question rather than failing.
+  // User messages are stored without metadata (null); as in lib/chat.ts, that's undefined here.
+  const earlier = textOnly([...history.data].reverse().map((row) => ({ ...row, metadata: row.metadata ?? undefined })));
+  // Stored messages are checked before they go to the model. If they don't pass, answer the new
+  // question on its own rather than failing, but log it: the model then has no memory of the chat.
   const validated = await safeValidateUIMessages<ChatMessage>({ messages: [...earlier, userMessage], tools });
+  if (!validated.success) {
+    console.error("Stored chat history failed validation; answering without it", {
+      conversationId,
+      messages: earlier.length,
+      error: validated.error.message,
+    });
+  }
   const messages = validated.success ? validated.data : [userMessage];
 
   const modelId = chatModelId();
