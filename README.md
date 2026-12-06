@@ -49,7 +49,7 @@ How it's kept private and secure:
 
 ## Optional tasks
 
-Delivered with the AI assistant in [pull request #1](https://github.com/Paugrigo/crm-app-sprint3/pull/1) (`feat/agentic-rag-chat`):
+Delivered with the AI assistant on the `feat/agentic-rag-chat` branch and merged in [pull request #1](https://github.com/TuringCollegeSubmissions/pgrigo-BAI.3.8/pull/1) of the submission repository (developed and reviewed, with its `ai-code-reviewer` report, as [pull request #1](https://github.com/Paugrigo/crm-app-sprint3/pull/1) in [Paugrigo/crm-app-sprint3](https://github.com/Paugrigo/crm-app-sprint3), the working repository):
 
 - **Model display.** Under each reply the assistant shows the model that wrote it, as a readable name instead of the raw OpenRouter slug (e.g. `nvidia/nemotron-3.5-super-vl:free` shows as "Nemotron 3.5 Super VL (Nvidia, free)"). The model is saved with the message, so older replies keep showing the model that actually answered them.
 - **Streaming responses.** The server streams the reply from OpenRouter to the browser as it is generated, so the answer appears word by word, and each lookup the assistant makes ("Searched notes for …") shows as it happens.
