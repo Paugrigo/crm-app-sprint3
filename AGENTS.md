@@ -175,7 +175,7 @@ The length limits are mirrored in the app as `MEETING_NAME_MAX_LENGTH` / `MEETIN
 - `lib/supabase/`: `env.ts`, `client.ts`, `server.ts`, `proxy.ts`, `fetch-all.ts` (`fetchAllPages()`)
 - `lib/`: `auth-actions.ts`, `remote-store.ts`, `meeting-filters.ts` (URL ⇄ filters, date presets), data modules (`meetings.ts`, `tags.ts`, `theme.ts`, `backup.ts`, `chat.ts`), `theme-cookie.ts`, `statistics.ts` (pure `computeStatistics()`), `format-date.ts`
 - `supabase/`: `config.toml` (CLI), `migrations/` (schema, RLS policies, indexes)
-- `docs/screenshot.png`: README screenshot; retake when the look changes noticeably
+- `docs/screenshot.png` (meeting log) and `docs/assistant.png` (a chat): README screenshots, taken in dark mode at 1710×985 with the demo account (`TEST_USER_1` in `.env.local`) and its email hidden; retake when the look changes noticeably
 
 ## Keeping this file current
 

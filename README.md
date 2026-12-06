@@ -2,7 +2,7 @@
 
 A simple CRM for logging meetings, styled like a finance terminal, with an AI assistant that answers questions about your own meeting notes. Sign up with email and password; your meetings, tags, chats, and settings are stored in [Supabase](https://supabase.com), and every account sees only its own data.
 
-![The meeting log in dark mode: a sidebar menu with recent meetings and Sign out, a search box with Tags, Date, and People filters, and the list of meetings](docs/screenshot.png)
+![The meeting log in dark mode: a sidebar menu (All meetings, Tags, Assistant, Statistics) with recent meetings and Sign out, a search box with Tags, Date, and People filters, and the list of meetings](docs/screenshot.png)
 
 ## App option
 
@@ -20,6 +20,8 @@ Open **Assistant** in the sidebar (`/chat`) and ask in plain language, e.g. *"Wh
 - **Conversations are saved** to your account: reopen, continue, or delete them.
 - **Always up to date:** new, edited, and imported meetings are indexed automatically before the next answer.
 
+![The assistant in dark mode: a question about Acme's renewal discount answered after a "Searched notes for …" step, with a link to the Acme Corp renewal call and the model, tokens, and cost under the reply; below it a follow-up that looked up every meeting with Sarah Miller](docs/assistant.png)
+
 How it's kept private and secure:
 
 - The AI call happens **only on the server** (`/api/chat`), using [OpenRouter](https://openrouter.ai) through the [AI SDK](https://ai-sdk.dev). By default it uses **free models** (`nvidia/nemotron-3.5-super-vl:free` for chat, `nvidia/nemotron-3.5-embed-1b:free` for embeddings), so it runs without buying credits; free models are rate-limited (about 50 requests a day on an account without credits). Any other OpenRouter models can be set in `.env.local`, e.g. `openai/text-embedding-3-small` as the course brief suggests. The OpenRouter API key lives in `.env.local` (gitignored) and is never sent to the browser.
@@ -31,7 +33,7 @@ How it's kept private and secure:
 - **Accounts:** sign up and sign in with email and password (`/sign-up`, `/sign-in`). Every other page is private: a signed-out visitor is redirected to the sign-in page by the server before the page loads. The sidebar shows the signed-in email and a Sign out button.
 - **Log meetings** with a name, date, participants, notes, and tags. Each meeting has its own bookmarkable page, where you can edit or delete it.
 - **Meeting log:** every meeting, newest first, 100 per page with Newer/Older page controls, and a sidebar menu showing the 8 most recent. Each page downloads only what it shows, so the app stays fast with thousands of meetings.
-- **Search and filters:** search meeting names, notes, participants, and tag names, and filter by tags, people (each with an Any/All switch), and date (this month, this year, upcoming, past, or a custom range). The database does the matching; see [Optional task](#optional-task-server-side-search).
+- **Search and filters:** search meeting names, notes, participants, and tag names, and filter by tags, people (each with an Any/All switch), and date (this month, this year, upcoming, past, or a custom range). The database does the matching, so only matching meetings are downloaded.
 - **Tags:** create, rename, and delete tags on the Tags page, then pick them when logging a meeting. Renaming a tag updates it on every meeting; deleting it removes it from its meetings but keeps the meetings.
 - **Statistics:** meetings this month vs last month, meetings per month for the last year, who you meet most, who you haven't met in a while, and breakdowns by tag and day of the week.
 - **Settings:**
@@ -45,24 +47,13 @@ How it's kept private and secure:
 - Saving a meeting with its tags, and importing a backup, each happen in one database call (Postgres functions `save_meeting` and `import_backup`, which also run as the signed-in user under Row Level Security), so a failure partway never leaves half-saved data.
 - The schema, policies, and database functions are SQL migrations in [`supabase/migrations/`](supabase/migrations), so the database can be recreated from scratch.
 
-## Optional task: Server-side search
+## Optional tasks
 
-> Add a search box that filters items by querying Supabase directly, so the database returns only the matching rows instead of the browser filtering them.
+Delivered with the AI assistant in [pull request #1](https://github.com/Paugrigo/crm-app-sprint3/pull/1) (`feat/agentic-rag-chat`):
 
-Delivered on its own `feat/server-side-search` branch and merged in [pull request #1](https://github.com/TuringCollegeSubmissions/pgrigo-BAI.2.8/pull/1) of the submission repository (developed and reviewed as [pull request #4](https://github.com/Paugrigo/crm-app-sprint2/pull/4) in [Paugrigo/crm-app-sprint2](https://github.com/Paugrigo/crm-app-sprint2), the working repository).
-
-- The search box on the meeting log (`/`) calls a Postgres function, `search_meetings(...)`, through Supabase. Only the matching meetings come back.
-- Text search is a case-insensitive substring match on the meeting name, notes, participants, and tag names. `%` and `_` in the search text match literally.
-- Beyond the brief: Tags, People, and Date filters, also applied in the database and combined with the search text.
-- The function runs as the signed-in user (`security invoker`), so Row Level Security applies exactly as for a plain query: you can only ever find your own meetings. Only signed-in users can call it.
-- Search text and filters live in the URL, so reload, Back/Forward, and bookmarks keep them. Typing waits 250 ms before searching (Enter searches right away, Escape clears), and the previous results stay on screen, dimmed, while new ones load.
-
-## Further optional tasks
-
-Also completed, as part of the Supabase move in [pull request #3](https://github.com/Paugrigo/crm-app-sprint2/pull/3) (`feat/supabase-auth`) rather than on branches of their own:
-
-- **Self-service sign-up page.** New users register themselves at `/sign-up` with an email address and password. With email confirmation on, the page asks them to check their inbox; the link in Supabase's email lands on `/auth/confirm`, which signs them in and opens the meeting log.
-- **Track database changes with migrations.** Every change to the database structure (tables, columns, Row Level Security policies, privileges, and the search function) is a SQL migration in [`supabase/migrations/`](supabase/migrations), applied with the Supabase CLI (`supabase db push --remote`). The folder holds the full history of how the database was built, so a new project can be set up from it.
+- **Model display.** Under each reply the assistant shows the model that wrote it, as a readable name instead of the raw OpenRouter slug (e.g. `nvidia/nemotron-3.5-super-vl:free` shows as "Nemotron 3.5 Super VL (Nvidia, free)"). The model is saved with the message, so older replies keep showing the model that actually answered them.
+- **Streaming responses.** The server streams the reply from OpenRouter to the browser as it is generated, so the answer appears word by word, and each lookup the assistant makes ("Searched notes for …") shows as it happens.
+- **Usage and cost indicator.** Each reply shows its token count and cost (summed over every model call the answer needed, as reported by OpenRouter); free models show "free". Both are saved with the message.
 
 ## Run it locally
 
