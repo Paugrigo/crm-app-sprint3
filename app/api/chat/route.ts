@@ -64,6 +64,19 @@ const requestSchema = z.object({
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
+/**
+ * Earlier messages as the model sees them: their text only. Tool calls and their output (whole
+ * meetings' notes, search passages) stay in the database for the chat UI but aren't sent again,
+ * so each question doesn't carry the last 20 messages' tool results. The answers keep their
+ * meeting links, whose IDs the model can pass to get_meeting if a follow-up needs the details.
+ */
+function textOnly(messages: ChatMessage[]): ChatMessage[] {
+  return messages.flatMap((message) => {
+    const parts = message.parts.filter((part) => part.type === "text");
+    return parts.length > 0 ? [{ ...message, parts }] : [];
+  });
+}
+
 function jsonError(status: number, error: string) {
   return Response.json({ error }, { status });
 }
@@ -77,6 +90,7 @@ How to work:
 - Use the tools for anything about the user's meetings, people, or tags. Don't answer such questions from memory or general knowledge.
 - search_notes finds passages by meaning; find_meetings lists and counts meetings by exact filters; get_meeting reads one meeting in full; list_tags_and_people gives exact tag and people names.
 - If a search returns nothing relevant, try again with different wording, fewer filters, or another tool before giving up. For questions with several parts, search for each part.
+- Earlier turns of this chat show only the text of your answers, not the tool results behind them. To check or expand on an earlier answer, search again or call get_meeting with the meetingId from its links.
 - Small talk or questions about using the app don't need a search.
 
 How to answer:
@@ -167,7 +181,7 @@ export async function POST(request: Request) {
   }
 
   const tools = createTools(supabase);
-  const earlier = [...history.data].reverse();
+  const earlier = textOnly([...history.data].reverse());
   // Stored messages are checked against the current tools; if old ones no longer fit (e.g. a
   // tool changed), continue with just the new question rather than failing.
   const validated = await safeValidateUIMessages<ChatMessage>({ messages: [...earlier, userMessage], tools });
