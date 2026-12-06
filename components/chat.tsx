@@ -1,7 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, isStaticToolUIPart } from "ai";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -274,7 +274,7 @@ function Message({ message }: { message: ChatMessage }) {
       <div className="space-y-2">
         {message.parts.map((part, i) => {
           if (part.type === "text") return <ChatMarkdown key={i} text={part.text} />;
-          if (part.type.startsWith("tool-")) return <ToolStep key={i} part={part as ToolPart} />;
+          if (isStaticToolUIPart(part)) return <ToolStep key={i} part={part} />;
           return null;
         })}
       </div>
@@ -289,36 +289,30 @@ function Message({ message }: { message: ChatMessage }) {
   );
 }
 
-type ToolPart = {
-  type: string;
-  state: "input-streaming" | "input-available" | "output-available" | "output-error" | string;
-  input?: Record<string, unknown>;
-  output?: unknown;
-};
+/** A call to one of the assistant's tools, typed by tool (input and output). */
+type ChatToolPart = Extract<ChatMessage["parts"][number], { type: `tool-${string}` }>;
 
 /** One line per tool call: what the assistant looked up, and how much it found. */
-function ToolStep({ part }: { part: ToolPart }) {
-  const name = part.type.slice("tool-".length);
-  const input = part.input ?? {};
-  const action =
-    name === "search_notes"
-      ? `Searched notes for “${String(input.query ?? "")}”`
-      : name === "find_meetings"
-        ? "Looked up meetings by filter"
-        : name === "get_meeting"
-          ? "Read a meeting in full"
-          : name === "list_tags_and_people"
-            ? "Checked tags and people"
-            : `Used ${name}`;
-
-  let outcome = "…";
-  if (part.state === "output-error") outcome = "failed";
-  else if (part.state === "output-available") {
-    const output = part.output as { results?: unknown[]; total?: number; found?: boolean } | undefined;
-    if (Array.isArray(output?.results)) outcome = `${output.results.length} passages`;
-    else if (typeof output?.total === "number") outcome = `${output.total} meetings`;
-    else if (output?.found === false) outcome = "not found";
-    else outcome = "done";
+function ToolStep({ part }: { part: ChatToolPart }) {
+  let action: string;
+  let outcome = part.state === "output-error" ? "failed" : "…";
+  switch (part.type) {
+    case "tool-search_notes":
+      action = `Searched notes for “${part.input?.query ?? ""}”`;
+      if (part.state === "output-available") outcome = `${part.output.results.length} passages`;
+      break;
+    case "tool-find_meetings":
+      action = "Looked up meetings by filter";
+      if (part.state === "output-available") outcome = `${part.output.total} meetings`;
+      break;
+    case "tool-get_meeting":
+      action = "Read a meeting in full";
+      if (part.state === "output-available") outcome = part.output.found ? "done" : "not found";
+      break;
+    case "tool-list_tags_and_people":
+      action = "Checked tags and people";
+      if (part.state === "output-available") outcome = "done";
+      break;
   }
 
   return (

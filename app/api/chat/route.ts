@@ -31,7 +31,7 @@ import {
   type ChatMessage,
   type ChatMessageMetadata,
 } from "@/lib/ai/messages";
-import { createTools } from "@/lib/ai/tools";
+import { createTools, isoDate } from "@/lib/ai/tools";
 import { createClient } from "@/lib/supabase/server";
 
 /** Postgres error code for a unique constraint violation. */
@@ -61,7 +61,7 @@ const requestSchema = z.object({
       .max(20),
   }),
   /** The visitor's local date, so "last week" means their week. */
-  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  today: isoDate,
 });
 
 /**

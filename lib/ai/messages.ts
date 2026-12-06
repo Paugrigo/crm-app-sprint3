@@ -24,7 +24,10 @@ export const MAX_QUESTION_LENGTH = 4000;
 /** How many earlier messages of the conversation go to the model with each question. */
 export const HISTORY_LIMIT = 20;
 
-/** Longest conversation title (the first question, shortened); matches conversations.title. */
+/**
+ * Longest conversation title the app makes (the first question, shortened). Kept short for the
+ * chat list; conversations.title itself allows up to 200 characters.
+ */
 export const CONVERSATION_TITLE_MAX_LENGTH = 80;
 
 /** A conversation title from its first question: one line, at most CONVERSATION_TITLE_MAX_LENGTH. */

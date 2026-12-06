@@ -10,13 +10,11 @@ import { embed, tool } from "ai";
 import { z } from "zod";
 import { embeddingModel, embeddingModelId } from "./env";
 
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .describe("A date as YYYY-MM-DD");
-
-/** Characters of notes get_meeting returns (meeting notes are at most 20,000). */
-const MAX_NOTES = 20000;
+/**
+ * A calendar date as YYYY-MM-DD that exists (no 2026-13-45), so a bad date from the model or the
+ * browser is rejected here instead of failing in Postgres. Also used by the chat route.
+ */
+export const isoDate = z.iso.date().describe("A date as YYYY-MM-DD");
 
 type MatchRow = {
   meeting_id: string;
@@ -175,7 +173,7 @@ export function createTools(supabase: SupabaseClient) {
           date: data.date,
           participants: data.participants,
           tags: data.meeting_tags.flatMap((link) => (link.tags ? [link.tags.name] : [])),
-          notes: data.notes.slice(0, MAX_NOTES),
+          notes: data.notes,
         };
       },
     }),
