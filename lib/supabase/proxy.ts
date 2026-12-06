@@ -52,6 +52,14 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   }
 
   if (!signedIn && !matches(pathname, PUBLIC_PATHS)) {
+    // Paths under /api (today only the chat endpoint) are called with fetch, not opened as pages:
+    // answer 401 instead of redirecting to the sign-in page's HTML. The handler never runs.
+    if (matches(pathname, ["/api"])) {
+      return NextResponse.json(
+        { error: "You're signed out. Sign in again to continue." },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const url = new URL("/sign-in", request.url);
     if (pathname !== "/") url.searchParams.set("next", `${pathname}${search}`);
     return redirectTo(url);

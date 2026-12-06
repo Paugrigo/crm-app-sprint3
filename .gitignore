@@ -40,5 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-# Playwright CLI output (may contain credentials)
+# Playwright CLI and Playwright MCP output (may contain credentials)
 .playwright-cli/
+.playwright-mcp/

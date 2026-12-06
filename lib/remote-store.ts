@@ -21,7 +21,7 @@ const KEYED_STORE_LIMIT = 20;
 const FOCUS_REFRESH_INTERVAL_MS = 30_000;
 
 /** The database tables the app reads and writes. */
-export type Table = "meetings" | "meeting_tags" | "tags" | "user_settings";
+export type Table = "meetings" | "meeting_tags" | "tags" | "user_settings" | "conversations" | "messages";
 
 /** Options for createRemoteStore() and createKeyedRemoteStore(). */
 export type RemoteStoreOptions = {

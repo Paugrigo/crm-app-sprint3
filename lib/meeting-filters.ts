@@ -113,7 +113,8 @@ export function hasFilters(f: MeetingFilters): boolean {
   return Boolean(f.query) || f.tagIds.length > 0 || f.people.length > 0 || f.date.kind !== "any";
 }
 
-function toDateValue(date: Date): string {
+/** A date as YYYY-MM-DD in the visitor's local calendar. */
+export function toDateValue(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
