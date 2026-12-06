@@ -146,14 +146,16 @@ export async function POST(request: Request) {
 
   // Bring the search index up to date for the newest new or edited meetings; the rest (e.g.
   // after a big import) continues after the reply. If indexing fails, answer anyway from what's
-  // already indexed.
+  // already indexed. If another request is already indexing (busy), that job carries on, so
+  // don't start a second one.
   let indexComplete = false;
+  let indexBusy = false;
   try {
-    ({ complete: indexComplete } = await indexStaleMeetings(supabase, INDEX_BEFORE_REPLY));
+    ({ complete: indexComplete, busy: indexBusy } = await indexStaleMeetings(supabase, INDEX_BEFORE_REPLY));
   } catch (error) {
     console.error("Indexing meetings failed", error);
   }
-  if (!indexComplete) {
+  if (!indexComplete && !indexBusy) {
     after(async () => {
       try {
         // A fresh client: cookies() may be read inside after() in a Route Handler.

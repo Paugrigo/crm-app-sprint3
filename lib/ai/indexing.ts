@@ -45,6 +45,23 @@ export type IndexingLimits = {
   budgetMs: number;
 };
 
+/**
+ * Seconds an indexing lease lasts beyond the call's time budget. The budget is only checked
+ * between rounds, so this covers the last round's embedding request and saves. A call that
+ * crashes holds the lease at most this long past its budget.
+ */
+const LEASE_MARGIN_SECONDS = 60;
+
+/** What one indexStaleMeetings() call did. */
+export type IndexingResult = {
+  /** Meetings saved in this call. */
+  indexed: number;
+  /** True if no meeting is left with missing or stale chunks. */
+  complete: boolean;
+  /** True if nothing ran because another call is already indexing this user's meetings. */
+  busy: boolean;
+};
+
 type MeetingToIndex = {
   id: string;
   name: string;
@@ -116,7 +133,9 @@ export function chunkMeeting(meeting: Omit<MeetingToIndex, "id" | "updated_at">)
 
 /**
  * Embeds and saves the signed-in user's meetings whose chunks are missing or out of date, newest
- * first, within `limits`. Returns how many meetings were saved and whether none are left.
+ * first, within `limits`. Only one call per user indexes at a time: it holds the user's lease
+ * (`claim_indexing_lease`), shared by every server instance, and a call that can't get it
+ * returns `busy` at once, since the running call is already working through the same meetings.
  *
  * A meeting that fails to save is logged and skipped, so one bad meeting can't block the others.
  * A round in which nothing saves ends the call, so a batch that keeps failing isn't embedded
@@ -124,19 +143,39 @@ export function chunkMeeting(meeting: Omit<MeetingToIndex, "id" | "updated_at">)
  * wrong size (a configuration problem every meeting would hit); meetings saved before that stay
  * indexed.
  */
-export async function indexStaleMeetings(
+export async function indexStaleMeetings(supabase: SupabaseClient, limits: IndexingLimits): Promise<IndexingResult> {
+  const holder = crypto.randomUUID();
+  const { data: claimed, error } = await supabase.rpc("claim_indexing_lease", {
+    holder,
+    seconds: Math.ceil(limits.budgetMs / 1000) + LEASE_MARGIN_SECONDS,
+  });
+  if (error) throw error;
+  if (claimed !== true) return { indexed: 0, complete: false, busy: true };
+  try {
+    return { ...(await indexRounds(supabase, limits)), busy: false };
+  } finally {
+    const { error: releaseError } = await supabase.rpc("release_indexing_lease", { holder });
+    // Not fatal: the lease expires on its own.
+    if (releaseError) console.error("Releasing the indexing lease failed", releaseError);
+  }
+}
+
+async function indexRounds(
   supabase: SupabaseClient,
   { batchSize, maxRounds, budgetMs }: IndexingLimits,
-): Promise<{ indexed: number; complete: boolean }> {
+): Promise<Omit<IndexingResult, "busy">> {
   const model = embeddingModelId();
   const started = Date.now();
   let indexed = 0;
   for (let round = 0; round < maxRounds && Date.now() - started < budgetMs; round++) {
-    const { data: rows, error } = await supabase.rpc("meetings_to_index", { model, max_count: batchSize });
+    // One more than a batch, to know whether any are left after this one.
+    const { data: rows, error } = await supabase.rpc("meetings_to_index", { model, max_count: batchSize + 1 });
     if (error) throw error;
     // supabase-js can't tell the function's row type without generated database types.
-    const data = rows as unknown as MeetingToIndex[];
-    if (data.length === 0) return { indexed, complete: true };
+    const found = rows as unknown as MeetingToIndex[];
+    if (found.length === 0) return { indexed, complete: true };
+    const more = found.length > batchSize;
+    const data = found.slice(0, batchSize);
 
     const chunks = data.map((meeting) => chunkMeeting(meeting));
     const { embeddings } = await embedMany({
@@ -172,8 +211,7 @@ export async function indexStaleMeetings(
     }
     indexed += savedThisRound;
 
-    // A short batch was the last of them.
-    if (data.length < batchSize) return { indexed, complete: true };
+    if (!more) return { indexed, complete: true };
     // Nothing in a full batch could be saved: stop rather than embed the same batch again.
     if (savedThisRound === 0) return { indexed, complete: false };
   }
