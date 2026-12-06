@@ -2,15 +2,17 @@ import "server-only";
 
 // Keeps the RAG content (table `documents`) in step with the user's meetings: each meeting is
 // split into chunks (name, date, and participants repeated on every chunk, then a piece of the
-// notes), the chunks are embedded with openai/text-embedding-3-small via OpenRouter, and the
-// meeting's chunks are replaced in one database call.
+// notes), the chunks are embedded via OpenRouter with the configured embedding model (see
+// embeddingModelId() in ./env.ts), and the meeting's chunks are replaced in one database call.
 //
 // Runs on the server as the signed-in user (the Supabase client carries their session), so RLS
 // limits it to their own meetings. The chat route (app/api/chat/route.ts) calls it before every
 // reply for a few of the newest stale meetings, so recent edits are always searchable, and again
-// after the reply (in the background) for the rest, e.g. after importing a large backup. Tag names aren't embedded; search results read them live instead, so
-// renaming a tag needs no re-indexing. Chunks record their embedding model; after switching
-// models (OPENROUTER_EMBEDDING_MODEL) every meeting is re-embedded the same way.
+// after the reply (in the background) for the rest, e.g. after importing a large backup.
+//
+// Tag names aren't embedded; search results read them live instead, so renaming a tag needs no
+// re-indexing. Chunks record their embedding model; after switching models
+// (OPENROUTER_EMBEDDING_MODEL) every meeting is re-embedded the same way.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { embedMany } from "ai";
