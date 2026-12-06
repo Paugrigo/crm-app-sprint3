@@ -52,6 +52,7 @@ Out of scope this sprint: password reset, OAuth providers, deployment.
 - Next.js 16 (App Router, Cache Components)
 - React 19, TypeScript, Tailwind CSS v4
 - Supabase (Postgres, Auth) via `@supabase/supabase-js` and `@supabase/ssr` (cookie-based sessions for the App Router)
+- AI SDK 7 (`ai`, `@ai-sdk/react`) with `@openrouter/ai-sdk-provider` for OpenRouter, and `zod` for tool input schemas. Read the installed docs in `node_modules/ai/docs/` (v7 APIs differ from older versions: `toUIMessageStream`, `isStepCount`, `onEnd`); Node.js 22+ is required.
 
 ## Constraints
 
@@ -110,6 +111,7 @@ The length limits are mirrored in the app as `MEETING_NAME_MAX_LENGTH` / `MEETIN
 
 ## Commands
 
+- Node.js 22+ (the AI SDK requires it)
 - `npm run dev`: dev server at http://localhost:3000
 - `npm run build`: production build
 - `npm run lint`: ESLint

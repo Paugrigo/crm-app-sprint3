@@ -98,6 +98,7 @@ Other commands:
 - TypeScript
 - Tailwind CSS v4
 - [Supabase](https://supabase.com) (Postgres, Auth, Row Level Security) via `@supabase/supabase-js` and `@supabase/ssr`
+- [AI SDK](https://ai-sdk.dev) 7 with the [OpenRouter provider](https://github.com/OpenRouterTeam/ai-sdk-provider), and `zod` for tool schemas
 - No chart library: the statistics bars are plain CSS.
 
 Working on the code? [`AGENTS.md`](AGENTS.md) describes the project structure, conventions, and design decisions.
