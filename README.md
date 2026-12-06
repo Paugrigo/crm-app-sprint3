@@ -48,7 +48,7 @@ Also completed, as part of the Supabase move in [pull request #3](https://github
 
 ## Run it locally
 
-You need [Node.js](https://nodejs.org) 20.9 or newer and a Supabase project (the free plan is enough) on Postgres 17, which new projects get by default. On an older project, skip `20261108161220_revoke_maintain_privilege.sql`: the MAINTAIN privilege it revokes only exists from Postgres 17.
+You need [Node.js](https://nodejs.org) 22 or newer, an [OpenRouter](https://openrouter.ai) API key for the assistant (the default free models work without credits), and a Supabase project (the free plan is enough) on Postgres 17, which new projects get by default. On an older project, skip `20261108161220_revoke_maintain_privilege.sql`: the MAINTAIN privilege it revokes only exists from Postgres 17.
 
 ### 1. Set up the database
 
@@ -59,7 +59,7 @@ Apply the migrations in [`supabase/migrations/`](supabase/migrations) to your Su
 
 ### 2. Set the environment variables
 
-Copy the example file and fill in the two values:
+Copy the example file and fill in the values:
 
 ```bash
 cp .env.example .env.local
@@ -69,8 +69,11 @@ cp .env.example .env.local
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase dashboard → your project → **Connect** (or **Project Settings → Data API**): the Project URL, like `https://<project-ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | **Project Settings → API Keys**: the publishable key (`sb_publishable_…`) |
+| `OPENROUTER_API_KEY` | [openrouter.ai/keys](https://openrouter.ai/keys). Server-only: never give it a `NEXT_PUBLIC_` prefix. |
+| `OPENROUTER_CHAT_MODEL` (optional) | Any OpenRouter model that supports tool calling. Default: `nvidia/nemotron-3.5-super-vl:free` (free). |
+| `OPENROUTER_EMBEDDING_MODEL` (optional) | An OpenRouter embedding model that can output 1536 dimensions, e.g. `openai/text-embedding-3-small` (needs credits). Default: `nvidia/nemotron-3.5-embed-1b:free` (free). Changing it re-embeds your meetings automatically. |
 
-Never use the secret (service role) key here. `.env.local` is gitignored.
+Never use the Supabase secret (service role) key here. `.env.local` is gitignored.
 
 ### 3. Start the app
 
