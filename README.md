@@ -2,7 +2,7 @@
 
 A simple CRM for logging meetings, styled like a finance terminal, with an AI assistant that answers questions about your own meeting notes. Sign up with email and password; your meetings, tags, chats, and settings are stored in [Supabase](https://supabase.com), and every account sees only its own data.
 
-![The meeting log in dark mode: a sidebar menu with recent meetings and Sign out, a search box with Tags, Date, and People filters, and the list of meetings](docs/screenshot.png)
+![The meeting log in dark mode: a sidebar menu (All meetings, Tags, Assistant, Statistics) with recent meetings and Sign out, a search box with Tags, Date, and People filters, and the list of meetings](docs/screenshot.png)
 
 ## App option
 
@@ -19,6 +19,8 @@ Open **Assistant** in the sidebar (`/chat`) and ask in plain language, e.g. *"Wh
 - **Streams** the answer word by word, and shows under each reply the **model** that wrote it (e.g. "Nemotron 3.5 Super VL (Nvidia, free)"), the **token count**, and the **cost**.
 - **Conversations are saved** to your account: reopen, continue, or delete them.
 - **Always up to date:** new, edited, and imported meetings are indexed automatically before the next answer.
+
+![The assistant in dark mode: a question about Acme's renewal discount answered after a "Searched notes for …" step, with a link to the Acme Corp renewal call and the model, tokens, and cost under the reply; below it a follow-up that looked up every meeting with Sarah Miller](docs/assistant.png)
 
 How it's kept private and secure:
 
