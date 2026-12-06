@@ -215,6 +215,16 @@ function MainLinks({
         </li>
         <li>
           <Link
+            href="/chat"
+            onClick={onNavigate}
+            aria-current={pathname?.startsWith("/chat") ? "page" : undefined}
+            className={`${linkBase} ${pathname?.startsWith("/chat") ? linkActive : linkIdle}`}
+          >
+            Assistant
+          </Link>
+        </li>
+        <li>
+          <Link
             href="/statistics"
             onClick={onNavigate}
             aria-current={pathname === "/statistics" ? "page" : undefined}

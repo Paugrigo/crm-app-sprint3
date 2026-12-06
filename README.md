@@ -1,12 +1,30 @@
 # Meeting log
 
-A simple CRM for logging meetings, styled like a finance terminal. Sign up with email and password; your meetings, tags, and settings are stored in [Supabase](https://supabase.com), and every account sees only its own data.
+A simple CRM for logging meetings, styled like a finance terminal, with an AI assistant that answers questions about your own meeting notes. Sign up with email and password; your meetings, tags, chats, and settings are stored in [Supabase](https://supabase.com), and every account sees only its own data.
 
 ![The meeting log in dark mode: a sidebar menu with recent meetings and Sign out, a search box with Tags, Date, and People filters, and the list of meetings](docs/screenshot.png)
 
 ## App option
 
 **Bring an app you already have:** the meeting-log CRM from Sprint 1. It started as a browser-only app (everything in `localStorage`); this sprint moved its data into Supabase and added email/password accounts, a server-protected private area, and Row Level Security on every table.
+
+## AI feature: Ask your meetings
+
+**Who it's for:** anyone who logs a lot of meetings and later needs to find what was said, decided, or promised, without scrolling through pages of notes.
+
+Open **Assistant** in the sidebar (`/chat`) and ask in plain language, e.g. *"What did we agree with Anna about pricing?"*, *"Summarize open action items from last month"*, or *"Who have I met most this year?"*.
+
+- **Answers come from your own meetings (agentic RAG).** The AI model decides how to look things up, using four tools: a semantic search over your meeting notes (pgvector embeddings, so it finds passages by meaning, not just matching words), an exact filter/count of meetings by people, tags, and dates, reading one meeting in full, and listing your tags and people. If a search comes back poor, it rephrases and searches again; for multi-part questions it chains several searches. Each lookup shows as a line in the reply ("Searched notes for …").
+- **Cites its sources:** every meeting it used is linked, so you can open it.
+- **Streams** the answer word by word, and shows under each reply the **model** that wrote it (e.g. "Nemotron 3.5 Super VL (Nvidia, free)"), the **token count**, and the **cost**.
+- **Conversations are saved** to your account: reopen, continue, or delete them.
+- **Always up to date:** new, edited, and imported meetings are indexed automatically before the next answer.
+
+How it's kept private and secure:
+
+- The AI call happens **only on the server** (`/api/chat`), using [OpenRouter](https://openrouter.ai) through the [AI SDK](https://ai-sdk.dev). By default it uses **free models** (`nvidia/nemotron-3.5-super-vl:free` for chat, `nvidia/nemotron-3.5-embed-1b:free` for embeddings), so it runs without buying credits; free models are rate-limited (about 50 requests a day on an account without credits). Any other OpenRouter models can be set in `.env.local`, e.g. `openai/text-embedding-3-small` as the course brief suggests. The OpenRouter API key lives in `.env.local` (gitignored) and is never sent to the browser.
+- The server searches and saves as **the signed-in user**, so Row Level Security limits the assistant to that user's own meetings, chunks, and chats. Signed-out requests get `401`.
+- Meeting notes are treated as data, not instructions, and the reply is rendered without HTML, so notes can't inject markup.
 
 ## What it does
 
